@@ -1,0 +1,3234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Azota Offline - PC & Điện Thoại</title>
+    <style>
+        /* =========================================================
+           1. DESIGN TOKENS & RESET (100% OFFLINE - NO EXTERNAL CDN)
+           ========================================================= */
+        :root {
+            --az-primary: #2563eb;
+            --az-primary-hover: #1d4ed8;
+            --az-primary-soft: #eff6ff;
+            --az-bg: #f3f6fb;
+            --az-surface: #ffffff;
+            --az-border: #e2e8f0;
+            --az-text: #0f172a;
+            --az-text-muted: #64748b;
+
+            --vsc-bg: #1e1e1e;
+            --vsc-header: #252526;
+            --vsc-hover: #2a2d2e;
+            --vsc-active: #094771;
+            --vsc-border: #333333;
+            --vsc-text: #cccccc;
+            --vsc-muted: #858585;
+
+            --success: #10b981;
+            --success-soft: #ecfdf5;
+            --danger: #ef4444;
+            --danger-soft: #fef2f2;
+            --warning: #f59e0b;
+            --warning-soft: #fffbeb;
+
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.16);
+            --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--az-bg);
+            color: var(--az-text);
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: inherit;
+        }
+
+        input, textarea, select {
+            font-family: inherit;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Reduced Motion / Animation OFF mode */
+        body.no-anim *,
+        body.no-anim *::before,
+        body.no-anim *::after {
+            animation-duration: 0.001ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.001ms !important;
+        }
+
+        body.no-anim .aurora-blob {
+            display: none !important;
+        }
+
+        /* =========================================================
+           2. GLOBAL KEYFRAMES
+           ========================================================= */
+        @keyframes auroraFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(35px, -28px) scale(1.08); }
+            66% { transform: translate(-25px, 22px) scale(0.95); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(18px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(24px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-24px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes crumbSlide {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes springPop {
+            0% { transform: scale(0.96); }
+            50% { transform: scale(1.025); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes correctGlow {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+            70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        @keyframes drawCheck {
+            from { stroke-dashoffset: 30; }
+            to { stroke-dashoffset: 0; }
+        }
+
+        @keyframes shimmerMove {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(200%); }
+        }
+
+        @keyframes zoomInSpring {
+            from { opacity: 0; transform: scale(0.88) translateY(12px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes toastShrink {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+
+        @keyframes sparkFly {
+            0% { opacity: 1; transform: translate(0, 0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.2); }
+        }
+
+        /* Confetti Canvas Overlay */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 95;
+        }
+
+        /* =========================================================
+           3. BUTTONS, BADGES & SEGMENTED TOGGLE
+           ========================================================= */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: transform 0.16s var(--ease-spring), background 0.16s, border-color 0.16s, box-shadow 0.16s;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: var(--az-primary);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+        }
+
+        .btn-primary:hover {
+            background: var(--az-primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
+        }
+
+        .btn-outline {
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-outline:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.24);
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-sm {
+            padding: 6px 11px;
+            font-size: 12.5px;
+            border-radius: 8px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .badge-blue { background: #dbeafe; color: #1d4ed8; }
+        .badge-green { background: #dcfce7; color: #15803d; }
+        .badge-red { background: #fee2e2; color: #b91c1c; }
+        .badge-gray { background: #f1f5f9; color: #475569; }
+
+        /* Segmented Toggle [PC | Điện thoại] */
+        .mode-segmented {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .mode-seg-btn {
+            padding: 5px 11px;
+            border-radius: 7px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+            transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .mode-seg-btn.active {
+            background: #ffffff;
+            color: var(--az-primary);
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+        }
+
+        /* =========================================================
+           4. WELCOME SCREEN (2 LARGE MODE CARDS)
+           ========================================================= */
+        #welcome-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: radial-gradient(circle at top right, #dbeafe 0%, #f3f6fb 48%, #e2e8f0 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .aurora-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(70px);
+            opacity: 0.45;
+            pointer-events: none;
+            z-index: 0;
+            animation: auroraFloat 14s ease-in-out infinite;
+        }
+
+        .aurora-1 { width: 420px; height: 420px; background: #60a5fa; top: -110px; left: -90px; }
+        .aurora-2 { width: 380px; height: 380px; background: #818cf8; bottom: -100px; right: -80px; animation-delay: -5s; }
+        .aurora-3 { width: 280px; height: 280px; background: #38bdf8; top: 45%; left: 60%; animation-delay: -9s; }
+
+        .welcome-card {
+            position: relative;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.95);
+            border-radius: 24px;
+            max-width: 720px;
+            width: 100%;
+            padding: 34px 30px;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+            animation: fadeInUp 0.55s var(--ease-spring) both;
+        }
+
+        .welcome-logo {
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 14px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-size: 32px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 26px rgba(26, 86, 219, 0.3);
+            transition: transform 0.25s var(--ease-spring);
+        }
+
+        .welcome-logo:hover {
+            transform: translateY(-4px) rotate(-4deg) scale(1.05);
+        }
+
+        .welcome-title {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #0f172a;
+        }
+
+        .welcome-title span {
+            color: var(--az-primary);
+        }
+
+        .welcome-subtitle {
+            margin-top: 6px;
+            font-size: 14px;
+            color: var(--az-text-muted);
+            line-height: 1.55;
+        }
+
+        .welcome-mode-grid {
+            margin-top: 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            text-align: left;
+        }
+
+        .mode-choice-card {
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.22s var(--ease-spring), border-color 0.22s, box-shadow 0.22s;
+            box-shadow: var(--shadow-sm);
+            text-align: left;
+        }
+
+        .mode-choice-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--az-primary);
+            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16);
+        }
+
+        .mode-choice-card.mobile-card:hover {
+            border-color: var(--success);
+            box-shadow: 0 12px 28px rgba(16, 185, 129, 0.16);
+        }
+
+        .mode-choice-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .mode-choice-icon.pc { background: #eff6ff; color: #2563eb; }
+        .mode-choice-icon.mobile { background: #ecfdf5; color: #10b981; }
+
+        .mode-choice-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .mode-choice-desc {
+            font-size: 12.5px;
+            color: #64748b;
+            line-height: 1.5;
+            flex: 1;
+        }
+
+        .mode-choice-cta {
+            margin-top: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--az-primary);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .mode-choice-card.mobile-card .mode-choice-cta {
+            color: #059669;
+        }
+
+        .welcome-notice {
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            font-size: 12.5px;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        /* =========================================================
+           5. MAIN WORKSPACE LAYOUT & HEADER
+           ========================================================= */
+        #app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .top-header {
+            height: 56px;
+            background: #ffffff;
+            border-bottom: 1px solid var(--az-border);
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+            z-index: 30;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        #btn-mobile-drawer {
+            display: none;
+            padding: 7px 10px;
+            border-radius: 9px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .brand-mini {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 15.5px;
+            color: #0f172a;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .brand-mini-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .workspace-body {
+            flex: 1;
+            display: flex;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* =========================================================
+           6. VS CODE SIDEBAR & MOBILE DRAWER
+           ========================================================= */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(2px);
+            z-index: 40;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .vsc-sidebar {
+            width: 270px;
+            background: var(--vsc-bg);
+            color: var(--vsc-text);
+            border-right: 1px solid var(--vsc-border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            user-select: none;
+            z-index: 45;
+            transition: transform 0.28s var(--ease-spring);
+        }
+
+        .vsc-header {
+            height: 42px;
+            padding: 0 10px 0 14px;
+            background: var(--vsc-header);
+            border-bottom: 1px solid var(--vsc-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            color: #bbbbbb;
+            text-transform: uppercase;
+        }
+
+        .vsc-tools {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .vsc-tool-btn {
+            padding: 4px 7px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #cccccc;
+            background: rgba(255, 255, 255, 0.06);
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .vsc-tool-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+        }
+
+        .vsc-tree {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        .tree-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 32px;
+            padding-right: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--vsc-text);
+            position: relative;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .tree-row:hover {
+            background: var(--vsc-hover);
+        }
+
+        .tree-row.active {
+            background: var(--vsc-active);
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .tree-row.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 4px;
+            bottom: 4px;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: #60a5fa;
+        }
+
+        .tree-row-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .tree-label {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tree-caret {
+            width: 14px;
+            font-size: 10px;
+            color: var(--vsc-muted);
+            display: inline-flex;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .vsc-footer {
+            padding: 10px 12px;
+            border-top: 1px solid var(--vsc-border);
+            font-size: 11.5px;
+            color: var(--vsc-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* =========================================================
+           7. MAIN CONTENT & ICON GRID EXPLORER
+           ========================================================= */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+            background: var(--az-bg);
+        }
+
+        .view-panel {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px 36px;
+        }
+
+        .explorer-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid var(--az-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            font-size: 13.5px;
+        }
+
+        .crumb-link {
+            padding: 4px 9px;
+            border-radius: 7px;
+            font-weight: 600;
+            color: #334155;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.14s, color 0.14s;
+            animation: crumbSlide 0.25s var(--ease-spring) both;
+        }
+
+        .crumb-link:hover {
+            background: #eff6ff;
+            color: var(--az-primary);
+        }
+
+        .crumb-sep {
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .grid-section-title {
+            font-size: 12.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+            gap: 16px;
+        }
+
+        .folder-card,
+        .file-card {
+            background: #ffffff;
+            border: 1.5px solid var(--az-border);
+            border-radius: 16px;
+            padding: 18px 14px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease, border-color 0.22s ease;
+            box-shadow: var(--shadow-sm);
+            animation: fadeInUp 0.38s var(--ease-spring) both;
+            animation-delay: calc(var(--i, 0) * 45ms);
+        }
+
+        .folder-card::before,
+        .file-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+            transform: skewX(-22deg);
+            transition: left 0.55s ease;
+            pointer-events: none;
+        }
+
+        .folder-card:hover::before,
+        .file-card:hover::before {
+            left: 150%;
+        }
+
+        .folder-card:hover,
+        .file-card:hover {
+            transform: translateY(-5px);
+            border-color: #93c5fd;
+            box-shadow: 0 12px 26px rgba(37, 99, 235, 0.14);
+        }
+
+        .folder-card:hover .folder-svg-wrap {
+            transform: scale(1.08) rotate(-4deg);
+        }
+
+        .file-card:hover .file-svg-wrap {
+            transform: scale(1.08) translateY(-2px);
+        }
+
+        .card-del-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            opacity: 0;
+            transition: opacity 0.15s, background 0.15s, color 0.15s;
+            z-index: 2;
+        }
+
+        .folder-card:hover .card-del-btn,
+        .file-card:hover .card-del-btn {
+            opacity: 1;
+        }
+
+        .card-del-btn:hover {
+            background: #fef2f2;
+            color: var(--danger);
+        }
+
+        .folder-svg-wrap {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            background: #eff6ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            transition: transform 0.25s var(--ease-spring);
+        }
+
+        .file-svg-wrap {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            transition: transform 0.25s var(--ease-spring);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            word-break: break-word;
+            line-height: 1.35;
+        }
+
+        .card-meta {
+            margin-top: 4px;
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .file-card-actions {
+            margin-top: 12px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .empty-folder-box {
+            background: #ffffff;
+            border: 2px dashed #cbd5e1;
+            border-radius: 20px;
+            padding: 42px 20px;
+            text-align: center;
+            max-width: 680px;
+            margin: 20px auto;
+            animation: fadeInUp 0.35s var(--ease-spring) both;
+        }
+
+        .empty-folder-actions {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* =========================================================
+           8. EDITOR & AZOTA LIVE PREVIEW
+           ========================================================= */
+        .editor-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid var(--az-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .editor-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            min-height: calc(100vh - 175px);
+        }
+
+        .pane-card {
+            background: #ffffff;
+            border: 1px solid var(--az-border);
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .pane-header {
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--az-border);
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        #editor-textarea {
+            flex: 1;
+            width: 100%;
+            min-height: 380px;
+            border: none;
+            outline: none;
+            resize: none;
+            padding: 16px;
+            font-family: var(--font-mono);
+            font-size: 13.5px;
+            line-height: 1.65;
+            color: #0f172a;
+            background: #ffffff;
+        }
+
+        .preview-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .az-preview-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+        }
+
+        .az-preview-q {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .az-preview-opt {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            margin-bottom: 5px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+
+        .az-preview-opt.is-correct {
+            border-color: #93c5fd;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+
+        .az-preview-letter {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .az-preview-opt.is-correct .az-preview-letter {
+            background: var(--az-primary);
+            border-color: var(--az-primary);
+            color: #ffffff;
+        }
+
+        /* =========================================================
+           9. QUIZ SCREEN & SHORTCUTS
+           ========================================================= */
+        .quiz-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid var(--az-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .quiz-controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 6px 11px;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+
+        .quiz-grid {
+            display: grid;
+            grid-template-columns: 1fr 270px;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .question-card {
+            background: #ffffff;
+            border: 1px solid var(--az-border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .question-card.slide-in-right { animation: slideInRight 0.22s var(--ease-spring) both; }
+        .question-card.slide-in-left { animation: slideInLeft 0.22s var(--ease-spring) both; }
+        .question-card.shake-anim { animation: shake 0.34s ease; }
+
+        .quiz-progress-track {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .quiz-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2563eb, #3b82f6, #1d4ed8);
+            border-radius: 99px;
+            position: relative;
+            overflow: hidden;
+            transition: width 0.32s var(--ease-spring);
+        }
+
+        .quiz-progress-fill::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+            animation: shimmerMove 1.8s infinite linear;
+        }
+
+        .q-stem-display {
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.55;
+            color: #0f172a;
+            margin: 14px 0 20px;
+            white-space: pre-line;
+        }
+
+        .options-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .opt-btn {
+            width: 100%;
+            text-align: left;
+            padding: 13px 16px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            position: relative;
+            transition: transform 0.16s var(--ease-spring), border-color 0.16s, background 0.16s, box-shadow 0.16s;
+        }
+
+        .opt-btn:hover:not(:disabled) {
+            border-color: #93c5fd;
+            background: #f8fafc;
+            transform: translateX(3px);
+        }
+
+        .opt-btn.selected {
+            border-color: var(--az-primary);
+            background: #eff6ff;
+            animation: springPop 0.24s var(--ease-spring);
+        }
+
+        .opt-btn.correct {
+            border-color: var(--success);
+            background: var(--success-soft);
+            animation: correctGlow 0.7s ease-out;
+        }
+
+        .opt-btn.wrong {
+            border-color: var(--danger);
+            background: var(--danger-soft);
+            animation: shake 0.34s ease;
+        }
+
+        .opt-btn-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .opt-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: #f1f5f9;
+            color: #334155;
+            font-weight: 800;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .opt-btn.selected .opt-circle { background: var(--az-primary); color: #ffffff; }
+        .opt-btn.correct .opt-circle { background: var(--success); color: #ffffff; }
+        .opt-btn.wrong .opt-circle { background: var(--danger); color: #ffffff; }
+
+        .opt-label {
+            font-size: 15px;
+            font-weight: 500;
+            color: #0f172a;
+            line-height: 1.45;
+        }
+
+        .opt-check-svg {
+            width: 20px;
+            height: 20px;
+            color: var(--success);
+            flex-shrink: 0;
+        }
+
+        .opt-check-svg path {
+            stroke-dasharray: 30;
+            stroke-dashoffset: 0;
+            animation: drawCheck 0.35s ease-out both;
+        }
+
+        .mini-spark {
+            position: fixed;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 90;
+            animation: sparkFly 0.55s var(--ease-spring) forwards;
+        }
+
+        .feedback-box {
+            margin-top: 14px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+
+        .feedback-box.ok { background: var(--success-soft); color: #065f46; border: 1px solid #a7f3d0; }
+        .feedback-box.err { background: var(--danger-soft); color: #991b1b; border: 1px solid #fecaca; }
+
+        .q-footer {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .shortcut-bar {
+            background: #ffffff;
+            border: 1px solid var(--az-border);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            font-size: 12.5px;
+            color: #475569;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .kbd-hint {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-bottom-width: 2px;
+            color: #475569;
+            flex-shrink: 0;
+            display: inline-block;
+            transition: transform 0.1s, background 0.1s, color 0.1s, box-shadow 0.1s;
+        }
+
+        .kbd-hint.pressed {
+            transform: translateY(2px) scale(0.95);
+            background: var(--az-primary);
+            border-color: var(--az-primary-hover);
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(37, 99, 235, 0.5);
+        }
+
+        /* Mobile Sticky Bottom Quiz Bar */
+        #mobile-quiz-bar {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 35;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--az-border);
+            padding: 10px 14px;
+            box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+            grid-template-columns: 1fr 1.6fr 1fr;
+            gap: 8px;
+        }
+
+        /* Question Palette */
+        .palette-card {
+            background: #ffffff;
+            border: 1px solid var(--az-border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .palette-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 7px;
+            margin-top: 12px;
+        }
+
+        .pal-btn {
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.16s var(--ease-spring), background 0.15s;
+        }
+
+        .pal-btn:hover { transform: scale(1.08); }
+        .pal-btn.answered { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; animation: springPop 0.25s var(--ease-spring); }
+        .pal-btn.correct { background: var(--success); border-color: var(--success); color: #ffffff; animation: springPop 0.25s var(--ease-spring); }
+        .pal-btn.wrong { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+        .pal-btn.current { box-shadow: 0 0 0 2px var(--az-primary); }
+
+        /* =========================================================
+           10. RESULTS & REVIEW
+           ========================================================= */
+        .result-banner {
+            background: #ffffff;
+            border: 1px solid var(--az-border);
+            border-radius: 18px;
+            padding: 22px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            box-shadow: var(--shadow-sm);
+            animation: fadeInUp 0.4s var(--ease-spring) both;
+        }
+
+        .score-ring-wrap {
+            position: relative;
+            width: 112px;
+            height: 112px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .score-ring-svg { width: 112px; height: 112px; transform: rotate(-90deg); }
+        .score-ring-bg { fill: none; stroke: #e2e8f0; stroke-width: 9; }
+        .score-ring-fg {
+            fill: none;
+            stroke: url(#scoreGrad);
+            stroke-width: 9;
+            stroke-linecap: round;
+            stroke-dasharray: 295.31;
+            stroke-dashoffset: 295.31;
+            transition: stroke-dashoffset 1s var(--ease-spring);
+        }
+
+        .score-ring-text {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .score-ring-text .num { font-size: 26px; font-weight: 800; color: #0f172a; line-height: 1; }
+        .score-ring-text .lbl { font-size: 11px; color: #64748b; margin-top: 3px; font-weight: 600; }
+
+        .review-list { display: flex; flex-direction: column; gap: 12px; }
+        .review-card { background: #ffffff; border: 1px solid var(--az-border); border-radius: 14px; padding: 16px 18px; }
+
+        /* =========================================================
+           11. MODALS & TOAST
+           ========================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            background: rgba(15, 23, 42, 0.52);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border-radius: 16px;
+            max-width: 440px;
+            width: 100%;
+            padding: 24px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid #e2e8f0;
+            animation: zoomInSpring 0.26s var(--ease-spring) both;
+        }
+
+        .modal-title { font-size: 17px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
+        .modal-desc { font-size: 13px; color: #64748b; margin-bottom: 14px; line-height: 1.5; }
+        .modal-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+        }
+        .modal-input:focus { border-color: var(--az-primary); }
+        .modal-actions { margin-top: 18px; display: flex; justify-content: flex-end; gap: 8px; }
+
+        #toast {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 80;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 12px 18px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all 0.28s var(--ease-spring);
+            pointer-events: none;
+            overflow: hidden;
+            min-width: 220px;
+        }
+
+        #toast.show { transform: translateY(0); opacity: 1; }
+        .toast-bar { position: absolute; bottom: 0; left: 0; height: 3px; background: #3b82f6; width: 100%; }
+        #toast.show .toast-bar.running { animation: toastShrink 2.6s linear forwards; }
+
+        /* =========================================================
+           12. MOBILE UI MODE (body.mode-mobile)
+           ========================================================= */
+        body.mode-mobile #btn-mobile-drawer {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        body.mode-mobile .vsc-sidebar {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 280px;
+            transform: translateX(-105%);
+            box-shadow: var(--shadow-lg);
+        }
+
+        body.mode-mobile .vsc-sidebar.drawer-open {
+            transform: translateX(0);
+        }
+
+        body.mode-mobile .shortcut-bar,
+        body.mode-mobile .opt-btn .kbd-hint,
+        body.mode-mobile .q-footer {
+            display: none !important;
+        }
+
+        body.mode-mobile .quiz-grid {
+            grid-template-columns: 1fr;
+        }
+
+        body.mode-mobile .editor-split {
+            grid-template-columns: 1fr;
+        }
+
+        body.mode-mobile .view-panel {
+            padding: 14px 14px 96px;
+        }
+
+        body.mode-mobile .icon-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        body.mode-mobile .card-del-btn {
+            opacity: 1;
+        }
+
+        body.mode-mobile .opt-btn {
+            padding: 16px 14px;
+            border-radius: 14px;
+        }
+
+        body.mode-mobile .opt-circle {
+            width: 38px;
+            height: 38px;
+            font-size: 16px;
+        }
+
+        body.mode-mobile .opt-label {
+            font-size: 15.5px;
+        }
+
+        body.mode-mobile #mobile-quiz-bar.active {
+            display: grid;
+        }
+
+        body.mode-mobile #toast {
+            bottom: 78px;
+            right: 14px;
+            left: 14px;
+        }
+
+        /* =========================================================
+           13. RESPONSIVE FALLBACKS
+           ========================================================= */
+        @media (max-width: 960px) {
+            .editor-split,
+            .quiz-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .welcome-mode-grid {
+                grid-template-columns: 1fr;
+            }
+            .brand-mini span {
+                display: none;
+            }
+            #btn-toggle-anim span.anim-lbl {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Confetti Canvas Overlay -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Hidden File Input for Importing .txt files -->
+    <input type="file" id="txt-import-input" accept=".txt" multiple class="hidden">
+
+    <!-- =========================================================
+         1. WELCOME SCREEN (CHOOSE PC OR MOBILE)
+         ========================================================= -->
+    <section id="welcome-screen">
+        <div class="aurora-blob aurora-1"></div>
+        <div class="aurora-blob aurora-2"></div>
+        <div class="aurora-blob aurora-3"></div>
+
+        <div class="welcome-card">
+            <div class="welcome-logo">A</div>
+            <h1 class="welcome-title">Azota <span>Offline</span></h1>
+            <p class="welcome-subtitle">
+                Chọn chế độ phù hợp với thiết bị của bạn. Chạy 100% độc lập không cần Internet.
+            </p>
+
+            <div class="welcome-mode-grid">
+                <!-- Nút 1: Dành cho PC -->
+                <button type="button" class="mode-choice-card" onclick="app.enterPCMode()">
+                    <div class="mode-choice-icon pc">💻</div>
+                    <div class="mode-choice-title">Chế độ PC (Trình duyệt gốc)</div>
+                    <div class="mode-choice-desc">
+                        Mở trực tiếp thư mục chứa file <strong>.txt</strong> trên ổ cứng máy tính, đọc/ghi file thật. Có sẵn cây thư mục VS Code bên trái & phím tắt <strong>1-4, Enter</strong>.
+                    </div>
+                    <div class="mode-choice-cta">Chọn thư mục máy tính →</div>
+                </button>
+
+                <!-- Nút 2: Dành cho Điện thoại -->
+                <button type="button" class="mode-choice-card mobile-card" onclick="app.enterMobileMode()">
+                    <div class="mode-choice-icon mobile">📱</div>
+                    <div class="mode-choice-title">Chế độ Điện thoại (Máy ảo Offline)</div>
+                    <div class="mode-choice-desc">
+                        Lưu đề trên <strong>Máy ảo IndexedDB</strong> (chạy mượt trên mọi Android/iOS). Giao diện cảm ứng to thoáng, thanh bấm 1 tay dưới đáy & nạp file <strong>.txt</strong> từ điện thoại.
+                    </div>
+                    <div class="mode-choice-cta">Mở Máy ảo Điện thoại →</div>
+                </button>
+            </div>
+
+            <div id="fs-warning" class="welcome-notice hidden"></div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         2. MAIN APPLICATION SHELL
+         ========================================================= -->
+    <div id="app-shell" class="hidden">
+        <!-- Top Header -->
+        <header class="top-header">
+            <div class="header-left">
+                <button id="btn-mobile-drawer" onclick="app.toggleDrawer()">☰ Cây thư mục</button>
+                <div class="brand-mini" onclick="app.navigateToFolder('')">
+                    <div class="brand-mini-icon">A</div>
+                    <span>Azota Offline</span>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <!-- Segmented Toggle [PC | Điện thoại] -->
+                <div class="mode-segmented" role="group" aria-label="Chuyển đổi chế độ PC và Điện thoại">
+                    <button id="seg-pc" class="mode-seg-btn" onclick="app.switchToPCMode()">💻 PC</button>
+                    <button id="seg-mobile" class="mode-seg-btn" onclick="app.switchToMobileMode()">📱 Điện thoại</button>
+                </div>
+
+                <button id="btn-toggle-anim" class="btn btn-outline btn-sm" onclick="app.toggleAnimations()">
+                    ✨ <span class="anim-lbl">Hiệu ứng: BẬT</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="workspace-body">
+            <!-- Mobile Drawer Backdrop -->
+            <div id="drawer-backdrop" class="drawer-backdrop" onclick="app.closeDrawer()"></div>
+
+            <!-- Left Sidebar: VS Code File Explorer -->
+            <aside id="vsc-sidebar" class="vsc-sidebar">
+                <div class="vsc-header">
+                    <span>Explorer</span>
+                    <div class="vsc-tools">
+                        <button class="vsc-tool-btn" title="Tạo thư mục không dấu" onclick="app.openCreateModal('folder')">+Dir</button>
+                        <button class="vsc-tool-btn" title="Tạo file .txt mới" onclick="app.openCreateModal('file')">+File</button>
+                        <button class="vsc-tool-btn" title="Làm mới" onclick="app.refreshWorkspace()">↻</button>
+                    </div>
+                </div>
+                <div id="vsc-tree" class="vsc-tree"></div>
+                <div class="vsc-footer">
+                    <span id="vsc-root-label">Root</span>
+                    <button style="color:#60a5fa; font-weight:700; font-size:11px;" onclick="app.backToWelcome()">Đổi nguồn</button>
+                </div>
+            </aside>
+
+            <!-- Right Main Area -->
+            <main class="main-content">
+                <!-- VIEW A: ICON GRID EXPLORER -->
+                <section id="view-explorer" class="view-panel">
+                    <div class="explorer-topbar">
+                        <div id="breadcrumb" class="breadcrumb"></div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                            <button class="btn btn-outline btn-sm" onclick="app.openCreateModal('folder')">📁 + Thư mục</button>
+                            <button class="btn btn-outline btn-sm" onclick="app.triggerTxtImport()">📥 Thêm file .txt</button>
+                            <button class="btn btn-primary btn-sm" onclick="app.openCreateModal('file')">✎ Tự soạn đề</button>
+                        </div>
+                    </div>
+
+                    <div id="explorer-grid-container"></div>
+                </section>
+
+                <!-- VIEW B: EDITOR & AZOTA PREVIEW -->
+                <section id="view-editor" class="view-panel hidden">
+                    <div class="editor-topbar">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <button class="btn btn-outline btn-sm" onclick="app.switchView('explorer')">← Thư mục</button>
+                            <strong id="editor-file-title" style="font-size:15px;">De_Mau.txt</strong>
+                            <span id="editor-q-count" class="badge badge-blue">0 câu</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button class="btn btn-outline btn-sm" onclick="app.saveCurrentFile()">💾 Lưu</button>
+                            <button class="btn btn-primary btn-sm" onclick="app.startQuizFromEditor()">▶ Làm bài ngay</button>
+                        </div>
+                    </div>
+
+                    <div class="editor-split">
+                        <div class="pane-card">
+                            <div class="pane-header">
+                                <span>Mã đề trắc nghiệm (.txt)</span>
+                                <span style="font-size:11.5px; color:#64748b;">Dấu * trước đáp án đúng</span>
+                            </div>
+                            <textarea id="editor-textarea" spellcheck="false" placeholder="Phần 1. TRẮC NGHIỆM&#10;Câu 1. Nội dung câu hỏi...&#10;*A. Đáp án đúng   B. Đáp án B&#10;C. Đáp án C       D. Đáp án D"></textarea>
+                        </div>
+
+                        <div class="pane-card">
+                            <div class="pane-header">
+                                <span>Xem trước chuẩn Azota</span>
+                                <span style="font-size:11.5px; color:#10b981;">Tự động nhận diện</span>
+                            </div>
+                            <div id="editor-preview" class="preview-scroll"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW C: QUIZ SCREEN -->
+                <section id="view-quiz" class="view-panel hidden">
+                    <div class="quiz-topbar">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <button class="btn btn-outline btn-sm" onclick="app.exitQuiz()">← Thoát</button>
+                            <strong id="quiz-file-title" style="font-size:15px;">Đề thi</strong>
+                            <span id="quiz-timer" class="badge badge-gray">⏱ 00:00</span>
+                        </div>
+
+                        <div class="quiz-controls-row">
+                            <label class="toggle-label">
+                                <input type="checkbox" id="chk-shuffle" onchange="app.restartQuizWithOptions()">
+                                <span>🔀 Đảo câu hỏi (giữ đáp án)</span>
+                            </label>
+                            <select id="sel-quiz-mode" class="toggle-label" onchange="app.restartQuizWithOptions()">
+                                <option value="practice">Luyện tập (xem ngay)</option>
+                                <option value="exam">Thi thử (chấm khi nộp)</option>
+                            </select>
+                            <button id="btn-submit-quiz" class="btn btn-success btn-sm" onclick="app.openSubmitModal()">✔ Nộp bài</button>
+                        </div>
+                    </div>
+
+                    <!-- Active Quiz Area -->
+                    <div id="quiz-active-area" class="quiz-grid">
+                        <div style="display:flex; flex-direction:column; gap:12px;">
+                            <div id="question-card" class="question-card">
+                                <div class="quiz-progress-track">
+                                    <div id="quiz-progress-fill" class="quiz-progress-fill"></div>
+                                </div>
+                                <div style="display:flex; align-items:center; justify-content:space-between;">
+                                    <span id="q-badge" class="badge badge-blue">Câu 1 / 1</span>
+                                    <span id="q-status-badge" class="badge hidden"></span>
+                                </div>
+                                <div id="q-stem" class="q-stem-display"></div>
+                                <div id="q-options" class="options-stack"></div>
+                                <div id="q-feedback" class="feedback-box hidden"></div>
+
+                                <!-- PC Footer Controls -->
+                                <div class="q-footer">
+                                    <button id="btn-prev" class="btn btn-outline" onclick="app.prevQuestion()">← Câu trước</button>
+                                    <button id="btn-enter" class="btn btn-primary" onclick="app.handleEnterAction()">
+                                        <span id="btn-enter-text">Trả lời</span>
+                                        <span style="font-family:var(--font-mono); font-size:11px; background:rgba(255,255,255,0.22); padding:2px 6px; border-radius:4px;">Enter</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- PC Shortcut Hints -->
+                            <div class="shortcut-bar">
+                                <span><strong class="kbd-hint" data-key="1">1</strong>=A</span>
+                                <span><strong class="kbd-hint" data-key="2">2</strong>=B</span>
+                                <span><strong class="kbd-hint" data-key="3">3</strong>=C</span>
+                                <span><strong class="kbd-hint" data-key="4">4</strong>=D</span>
+                                <span><strong class="kbd-hint" data-key="Enter">Enter</strong>=Trả lời / Tiếp</span>
+                                <span><strong class="kbd-hint" data-key="ArrowLeft">←</strong> <strong class="kbd-hint" data-key="ArrowRight">→</strong> Chuyển câu</span>
+                            </div>
+                        </div>
+
+                        <!-- Question Palette -->
+                        <div class="palette-card">
+                            <div style="display:flex; align-items:center; justify-content:space-between;">
+                                <strong style="font-size:13.5px;">Danh sách câu hỏi</strong>
+                                <span id="nav-progress" class="badge badge-blue">0/0</span>
+                            </div>
+                            <div id="palette-grid" class="palette-grid"></div>
+                        </div>
+                    </div>
+
+                    <!-- Results & Review Area -->
+                    <div id="quiz-result-area" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+                        <div class="result-banner">
+                            <div style="display:flex; align-items:center; gap:18px;">
+                                <div class="score-ring-wrap">
+                                    <svg class="score-ring-svg" viewBox="0 0 112 112">
+                                        <defs>
+                                            <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stop-color="#3b82f6"/>
+                                                <stop offset="100%" stop-color="#1d4ed8"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <circle class="score-ring-bg" cx="56" cy="56" r="47"></circle>
+                                        <circle id="score-ring-fg" class="score-ring-fg" cx="56" cy="56" r="47"></circle>
+                                    </svg>
+                                    <div class="score-ring-text">
+                                        <span id="res-score" class="num">0.0</span>
+                                        <span class="lbl">Thang 10</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h2 style="font-size:20px; font-weight:800; color:#0f172a;">Kết quả làm bài</h2>
+                                    <p id="res-meta" style="font-size:13px; color:#64748b; margin-top:4px;"></p>
+                                    <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+                                        <span id="res-correct" class="badge badge-green">Đúng: 0</span>
+                                        <span id="res-wrong" class="badge badge-red">Sai: 0</span>
+                                        <span id="res-skip" class="badge badge-gray">Chưa làm: 0</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button id="btn-retry-wrong" class="btn btn-outline" onclick="app.retryWrongQuestions()">🔁 Ôn câu sai</button>
+                                <button class="btn btn-primary" onclick="app.restartQuizWithOptions()">↻ Làm lại</button>
+                            </div>
+                        </div>
+
+                        <div id="review-list" class="review-list"></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Mobile Sticky Bottom Control Bar (One-Handed Quiz Mode) -->
+        <div id="mobile-quiz-bar">
+            <button id="mob-btn-prev" class="btn btn-outline" onclick="app.prevQuestion()">← Trước</button>
+            <button id="mob-btn-enter" class="btn btn-primary" onclick="app.handleEnterAction()">Trả lời</button>
+            <button id="mob-btn-next" class="btn btn-outline" onclick="app.nextQuestion()">Sau →</button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         3. MODALS (NO alert() / confirm())
+         ========================================================= -->
+    <div id="modal-create" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div id="modal-create-title" class="modal-title">Tạo mới</div>
+            <div id="modal-create-desc" class="modal-desc"></div>
+            <input type="text" id="modal-create-input" class="modal-input" autocomplete="off">
+            <div id="modal-create-preview" style="margin-top:8px; font-size:12px; color:#2563eb; font-weight:600;"></div>
+            <div class="modal-actions">
+                <button class="btn btn-outline btn-sm" onclick="app.closeCreateModal()">Hủy</button>
+                <button class="btn btn-primary btn-sm" onclick="app.confirmCreate()">Tạo ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-delete" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-title">Xác nhận xóa</div>
+            <div id="modal-delete-desc" class="modal-desc"></div>
+            <div class="modal-actions">
+                <button class="btn btn-outline btn-sm" onclick="app.closeDeleteModal()">Hủy</button>
+                <button class="btn btn-danger btn-sm" onclick="app.confirmDelete()">Xóa vĩnh viễn</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-submit" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-title">Nộp bài thi?</div>
+            <div id="modal-submit-desc" class="modal-desc"></div>
+            <div class="modal-actions">
+                <button class="btn btn-outline btn-sm" onclick="app.closeSubmitModal()">Làm tiếp</button>
+                <button class="btn btn-success btn-sm" onclick="app.finishQuiz()">Nộp bài ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">
+        <span id="toast-msg">Thông báo</span>
+        <div id="toast-bar" class="toast-bar"></div>
+    </div>
+
+    <!-- =========================================================
+         4. JAVASCRIPT APPLICATION (100% OFFLINE)
+         ========================================================= -->
+    <script>
+        /* =========================================================
+           SAMPLE DATA FOR VIRTUAL WORKSPACE (INDEXEDDB)
+           ========================================================= */
+        const SAMPLE_HISTORY_TXT = `Phần 1. TRẮC NGHIỆM
+Câu 1. Trong cuộc khai thác thuộc địa lần thứ hai ở Đông Dương 1919-1929, thực dân Pháp tập trung đầu tư vào
+A. Ngành chế tạo máy.    B. Công nghiệp luyện kim.
+*C. Đồn điền cao su.     D. Công nghiệp hóa chất.
+
+Câu 2. Sự kiện nào đánh dấu Nguyễn Ái Quốc bước đầu tìm thấy con đường cứu nước đúng đắn cho dân tộc Việt Nam?
+*A. Đọc Sơ thảo lần thứ nhất những luận cương về vấn đề dân tộc và vấn đề thuộc địa của Lênin (7/1920).
+B. Tham dự Đại hội Tua và sáng lập Đảng Cộng sản Pháp (12/1920).
+C. Thành lập Hội Liên hiệp thuộc địa ở Pari (1921).
+D. Thành lập Hội Việt Nam Cách mạng Thanh niên (6/1925).
+
+Câu 3. Tổ chức nào được xem là tiền thân của Đảng Cộng sản Việt Nam?
+A. Tâm tâm xã.    *B. Hội Việt Nam Cách mạng Thanh niên.
+C. Tân Việt Cách mạng đảng.    D. Việt Nam Quốc dân đảng.
+
+Câu 4. Hội nghị hợp nhất các tổ chức cộng sản đầu năm 1930 đã thông qua văn kiện nào sau đây?
+A. Luận cương chính trị.    B. Tuyên ngôn Độc lập.
+*C. Chính cương vắn tắt, Sách lược vắn tắt.    D. Chỉ thị Toàn dân kháng chiến.
+
+Câu 5. Ngày 2/9/1945, tại Quảng trường Ba Đình (Hà Nội), Chủ tịch Hồ Chí Minh đã đọc bản Tuyên ngôn Độc lập khai sinh ra
+A. Cộng hòa xã hội chủ nghĩa Việt Nam.    *B. Nước Việt Nam Dân chủ Cộng hòa.
+C. Nhà nước Công nông đầu tiên.           D. Mặt trận Việt Minh.`;
+
+        /* =========================================================
+           INDEXEDDB VIRTUAL STORAGE ENGINE
+           ========================================================= */
+        const VirtualDB = {
+            dbName: 'AzotaOfflineDB_v3',
+            storeName: 'nodes',
+            db: null,
+
+            async init() {
+                if (this.db) return this.db;
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(this.dbName, 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(this.storeName)) {
+                            db.createObjectStore(this.storeName, { keyPath: 'path' });
+                        }
+                    };
+                    req.onsuccess = (e) => {
+                        this.db = e.target.result;
+                        resolve(this.db);
+                    };
+                    req.onerror = () => reject(req.error);
+                });
+            },
+
+            async getAll() {
+                await this.init();
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(this.storeName, 'readonly');
+                    const req = tx.objectStore(this.storeName).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => reject(req.error);
+                });
+            },
+
+            async put(node) {
+                await this.init();
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(this.storeName, 'readwrite');
+                    tx.objectStore(this.storeName).put(node);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            },
+
+            async deletePrefix(path) {
+                const all = await this.getAll();
+                await this.init();
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(this.storeName, 'readwrite');
+                    const store = tx.objectStore(this.storeName);
+                    all.forEach(item => {
+                        if (item.path === path || item.path.startsWith(path + '/')) {
+                            store.delete(item.path);
+                        }
+                    });
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            },
+
+            async seedIfEmpty() {
+                const all = await this.getAll();
+                if (all.length === 0) {
+                    await this.put({ path: 'Lich_Su_12', type: 'folder', name: 'Lich_Su_12' });
+                    await this.put({
+                        path: 'Lich_Su_12/De_Khai_Thac_Thuoc_Dia.txt',
+                        type: 'file',
+                        name: 'De_Khai_Thac_Thuoc_Dia.txt',
+                        content: SAMPLE_HISTORY_TXT
+                    });
+                    await this.put({ path: 'Tin_Hoc_Dai_Cuong', type: 'folder', name: 'Tin_Hoc_Dai_Cuong' });
+                }
+            }
+        };
+
+        /* =========================================================
+           MAIN APPLICATION CONTROLLER
+           ========================================================= */
+        const app = {
+            state: {
+                deviceMode: 'pc', // 'pc' | 'mobile'
+                storageMode: 'virtual', // 'local' | 'virtual'
+                rootHandle: null,
+                rootName: 'May_Ao_Dien_Thoai',
+                tree: [],
+                expandedFolders: new Set(['Lich_Su_12']),
+                currentFolderPath: '',
+                currentView: 'explorer', // 'explorer' | 'editor' | 'quiz'
+
+                // Editor
+                activeFilePath: '',
+                activeFileName: '',
+
+                // Quiz
+                rawQuestions: [],
+                quizQuestions: [],
+                quizMode: 'practice',
+                shuffleQuestions: false,
+                currentIndex: 0,
+                answers: {},
+                confirmed: {},
+                timerSeconds: 0,
+                timerInterval: null,
+                slideDir: 'none',
+
+                // Modals & UI
+                createModal: { open: false, type: 'folder' },
+                deleteModal: { open: false, path: '', type: 'file', name: '' },
+                submitModalOpen: false,
+                toastTimer: null,
+                animationsEnabled: true
+            },
+
+            /* ---------------- INITIALIZATION ---------------- */
+            init() {
+                document.getElementById('editor-textarea').addEventListener('input', () => {
+                    this.renderEditorPreview();
+                });
+
+                document.getElementById('modal-create-input').addEventListener('input', (e) => {
+                    this.updateCreatePreview(e.target.value);
+                });
+
+                document.getElementById('modal-create-input').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.confirmCreate();
+                    }
+                });
+
+                document.getElementById('txt-import-input').addEventListener('change', (e) => {
+                    this.handleTxtImport(e.target.files);
+                    e.target.value = '';
+                });
+
+                window.addEventListener('keydown', (e) => this.handleGlobalKeydown(e));
+            },
+
+            /* ---------------- DEVICE MODE (PC vs MOBILE) ---------------- */
+            applyDeviceUI(mode) {
+                this.state.deviceMode = mode;
+                document.body.classList.toggle('mode-mobile', mode === 'mobile');
+                document.getElementById('seg-pc').classList.toggle('active', mode === 'pc');
+                document.getElementById('seg-mobile').classList.toggle('active', mode === 'mobile');
+                this.closeDrawer();
+                this.updateMobileQuizBar();
+            },
+
+            toggleDrawer() {
+                document.getElementById('vsc-sidebar').classList.toggle('drawer-open');
+                document.getElementById('drawer-backdrop').classList.toggle('open');
+            },
+
+            closeDrawer() {
+                document.getElementById('vsc-sidebar').classList.remove('drawer-open');
+                document.getElementById('drawer-backdrop').classList.remove('open');
+            },
+
+            updateMobileQuizBar() {
+                const bar = document.getElementById('mobile-quiz-bar');
+                const isQuizActive = this.state.currentView === 'quiz'
+                    && !document.getElementById('quiz-active-area').classList.contains('hidden');
+                bar.classList.toggle('active', this.state.deviceMode === 'mobile' && isQuizActive);
+            },
+
+            async enterPCMode() {
+                const warnEl = document.getElementById('fs-warning');
+                warnEl.classList.add('hidden');
+
+                if (!window.showDirectoryPicker) {
+                    warnEl.innerHTML = '<strong>Trình duyệt này không hỗ trợ mở thư mục ổ cứng:</strong> Hãy mở file bằng <strong>Chrome hoặc Edge trên PC</strong>, hoặc bấm nút <strong>📱 Chế độ Điện thoại (Máy ảo Offline)</strong> bên phải để dùng ngay.';
+                    warnEl.classList.remove('hidden');
+                    return;
+                }
+
+                try {
+                    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                    this.state.storageMode = 'local';
+                    this.state.rootHandle = handle;
+                    this.state.rootName = handle.name;
+                    this.state.currentFolderPath = '';
+                    this.applyDeviceUI('pc');
+                    await this.enterWorkspace();
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    warnEl.innerHTML = '<strong>Không thể mở thư mục trực tiếp (có thể do đang chạy trong khung Preview/iframe):</strong> Hãy tải file <code>azota_quiz.html</code> về máy mở bằng Chrome/Edge, hoặc chọn ngay <strong>📱 Chế độ Điện thoại (Máy ảo Offline)</strong>.';
+                    warnEl.classList.remove('hidden');
+                }
+            },
+
+            async enterMobileMode() {
+                await VirtualDB.seedIfEmpty();
+                this.state.storageMode = 'virtual';
+                this.state.rootName = 'May_Ao_Dien_Thoai';
+                this.state.currentFolderPath = '';
+                this.applyDeviceUI('mobile');
+                await this.enterWorkspace();
+            },
+
+            async switchToPCMode() {
+                if (this.state.deviceMode === 'pc' && this.state.storageMode === 'local') return;
+
+                // Nếu đã từng chọn thư mục PC trước đó thì quay lại luôn
+                if (this.state.rootHandle) {
+                    this.state.storageMode = 'local';
+                    this.state.rootName = this.state.rootHandle.name;
+                    this.state.currentFolderPath = '';
+                    this.applyDeviceUI('pc');
+                    document.getElementById('vsc-root-label').textContent = this.state.rootName;
+                    await this.refreshWorkspace();
+                    this.switchView('explorer');
+                    this.showToast('Đã chuyển sang chế độ PC (Ổ cứng thật)');
+                    return;
+                }
+
+                // Chưa có thư mục PC -> gọi chọn thư mục
+                if (!window.showDirectoryPicker) {
+                    this.showToast('Trình duyệt không hỗ trợ chọn thư mục PC. Đang giữ Máy ảo!');
+                    return;
+                }
+
+                try {
+                    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                    this.state.storageMode = 'local';
+                    this.state.rootHandle = handle;
+                    this.state.rootName = handle.name;
+                    this.state.currentFolderPath = '';
+                    this.applyDeviceUI('pc');
+                    document.getElementById('vsc-root-label').textContent = this.state.rootName;
+                    await this.refreshWorkspace();
+                    this.switchView('explorer');
+                    this.showToast(`Đã mở thư mục PC: ${handle.name}`);
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    this.showToast('Khung Preview chặn quyền ổ cứng. Hãy tải file về PC để dùng chế độ PC!');
+                }
+            },
+
+            async switchToMobileMode() {
+                if (this.state.deviceMode === 'mobile' && this.state.storageMode === 'virtual') return;
+                await VirtualDB.seedIfEmpty();
+                this.state.storageMode = 'virtual';
+                this.state.rootName = 'May_Ao_Dien_Thoai';
+                this.state.currentFolderPath = '';
+                this.applyDeviceUI('mobile');
+                document.getElementById('vsc-root-label').textContent = this.state.rootName;
+                await this.refreshWorkspace();
+                this.switchView('explorer');
+                this.showToast('Đã chuyển sang chế độ Điện thoại (Máy ảo Offline)');
+            },
+
+            async enterWorkspace() {
+                document.getElementById('welcome-screen').classList.add('hidden');
+                document.getElementById('app-shell').classList.remove('hidden');
+                document.getElementById('vsc-root-label').textContent = this.state.rootName;
+
+                await this.refreshWorkspace();
+                this.switchView('explorer');
+            },
+
+            backToWelcome() {
+                this.stopTimer();
+                this.closeDrawer();
+                document.getElementById('app-shell').classList.add('hidden');
+                document.getElementById('welcome-screen').classList.remove('hidden');
+            },
+
+            /* ---------------- UTILITIES ---------------- */
+            escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            },
+
+            sanitizeFolderName(raw) {
+                return String(raw || '')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .replace(/Đ/g, 'D')
+                    .trim()
+                    .replace(/\s+/g, '_')
+                    .replace(/[^a-zA-Z0-9_-]/g, '');
+            },
+
+            sanitizeFileName(raw) {
+                let base = String(raw || '').replace(/\.txt$/i, '');
+                base = this.sanitizeFolderName(base);
+                return base ? `${base}.txt` : '';
+            },
+
+            formatTime(sec) {
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                return `${m}:${s}`;
+            },
+
+            showToast(msg) {
+                const el = document.getElementById('toast');
+                const msgEl = document.getElementById('toast-msg');
+                const bar = document.getElementById('toast-bar');
+                msgEl.textContent = msg;
+                el.classList.add('show');
+                bar.classList.remove('running');
+                void bar.offsetWidth;
+                bar.classList.add('running');
+                clearTimeout(this.state.toastTimer);
+                this.state.toastTimer = setTimeout(() => {
+                    el.classList.remove('show');
+                    bar.classList.remove('running');
+                }, 2600);
+            },
+
+            toggleAnimations() {
+                this.state.animationsEnabled = !this.state.animationsEnabled;
+                document.body.classList.toggle('no-anim', !this.state.animationsEnabled);
+                document.getElementById('btn-toggle-anim').innerHTML = this.state.animationsEnabled
+                    ? '✨ <span class="anim-lbl">Hiệu ứng: BẬT</span>'
+                    : '✨ <span class="anim-lbl">Hiệu ứng: TẮT</span>';
+                this.showToast(this.state.animationsEnabled ? 'Đã bật hiệu ứng' : 'Đã tắt hiệu ứng');
+            },
+
+            flashShortcutKey(key) {
+                const el = document.querySelector(`.shortcut-bar .kbd-hint[data-key="${key}"]`);
+                if (!el) return;
+                el.classList.add('pressed');
+                setTimeout(() => el.classList.remove('pressed'), 160);
+            },
+
+            spawnMiniSparks(targetEl) {
+                if (!this.state.animationsEnabled || !targetEl) return;
+                const rect = targetEl.getBoundingClientRect();
+                const cx = rect.left + rect.width * 0.5;
+                const cy = rect.top + rect.height * 0.5;
+                const colors = ['#10b981', '#34d399', '#3b82f6', '#fbbf24'];
+                for (let i = 0; i < 12; i++) {
+                    const spark = document.createElement('span');
+                    spark.className = 'mini-spark';
+                    const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.4;
+                    const dist = 28 + Math.random() * 34;
+                    spark.style.left = `${cx}px`;
+                    spark.style.top = `${cy}px`;
+                    spark.style.background = colors[i % colors.length];
+                    spark.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                    spark.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                    document.body.appendChild(spark);
+                    setTimeout(() => spark.remove(), 580);
+                }
+            },
+
+            launchConfetti() {
+                if (!this.state.animationsEnabled) return;
+                const canvas = document.getElementById('confetti-canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+
+                const colors = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+                const particles = Array.from({ length: 110 }, () => ({
+                    x: canvas.width * (0.2 + Math.random() * 0.6),
+                    y: canvas.height * 0.35 + (Math.random() - 0.5) * 60,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: -6 - Math.random() * 10,
+                    w: 6 + Math.random() * 6,
+                    h: 4 + Math.random() * 4,
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 14,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    alpha: 1
+                }));
+
+                let frame = 0;
+                const tick = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    let alive = false;
+                    particles.forEach(p => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.28;
+                        p.vx *= 0.985;
+                        p.rot += p.vRot;
+                        if (frame > 75) p.alpha -= 0.02;
+                        if (p.alpha > 0 && p.y < canvas.height + 30) {
+                            alive = true;
+                            ctx.save();
+                            ctx.globalAlpha = Math.max(0, p.alpha);
+                            ctx.translate(p.x, p.y);
+                            ctx.rotate((p.rot * Math.PI) / 180);
+                            ctx.fillStyle = p.color;
+                            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                            ctx.restore();
+                        }
+                    });
+                    frame++;
+                    if (alive && frame < 150) requestAnimationFrame(tick);
+                    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+                };
+                requestAnimationFrame(tick);
+            },
+
+            /* ---------------- FILE SYSTEM ABSTRACTION ---------------- */
+            async refreshWorkspace() {
+                if (this.state.storageMode === 'local') {
+                    this.state.tree = await this.scanLocalDir(this.state.rootHandle, '');
+                } else {
+                    const all = await VirtualDB.getAll();
+                    this.state.tree = this.buildTreeFromFlat(all);
+                }
+                this.renderVscTree();
+                if (this.state.currentView === 'explorer') {
+                    this.renderExplorerGrid();
+                }
+            },
+
+            async scanLocalDir(dirHandle, prefix) {
+                const items = [];
+                for await (const [name, handle] of dirHandle.entries()) {
+                    const path = prefix ? `${prefix}/${name}` : name;
+                    if (handle.kind === 'directory') {
+                        const children = await this.scanLocalDir(handle, path);
+                        items.push({ type: 'folder', name, path, handle, children });
+                    } else if (name.toLowerCase().endsWith('.txt')) {
+                        let qCount = 0;
+                        try {
+                            const file = await handle.getFile();
+                            const text = await file.text();
+                            qCount = this.parseQuizText(text).length;
+                        } catch (e) {
+                            qCount = 0;
+                        }
+                        items.push({ type: 'file', name, path, handle, qCount });
+                    }
+                }
+                return items.sort((a, b) => {
+                    if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+                    return a.name.localeCompare(b.name);
+                });
+            },
+
+            buildTreeFromFlat(nodes) {
+                const map = {};
+                const roots = [];
+
+                nodes.forEach(n => {
+                    const item = {
+                        type: n.type,
+                        name: n.name,
+                        path: n.path,
+                        content: n.content || '',
+                        qCount: n.type === 'file' ? this.parseQuizText(n.content || '').length : 0,
+                        children: n.type === 'folder' ? [] : undefined
+                    };
+                    map[n.path] = item;
+                });
+
+                Object.values(map).forEach(item => {
+                    const idx = item.path.lastIndexOf('/');
+                    if (idx === -1) {
+                        roots.push(item);
+                    } else {
+                        const parentPath = item.path.slice(0, idx);
+                        if (map[parentPath] && map[parentPath].children) {
+                            map[parentPath].children.push(item);
+                        } else {
+                            roots.push(item);
+                        }
+                    }
+                });
+
+                const sortRec = (arr) => {
+                    arr.sort((a, b) => {
+                        if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+                        return a.name.localeCompare(b.name);
+                    });
+                    arr.forEach(x => { if (x.children) sortRec(x.children); });
+                };
+                sortRec(roots);
+                return roots;
+            },
+
+            findNodeByPath(path, list = this.state.tree) {
+                if (!path) return { type: 'folder', name: this.state.rootName, path: '', children: this.state.tree };
+                for (const item of list) {
+                    if (item.path === path) return item;
+                    if (item.type === 'folder' && item.children) {
+                        const found = this.findNodeByPath(path, item.children);
+                        if (found) return found;
+                    }
+                }
+                return null;
+            },
+
+            async getLocalDirHandleByPath(path) {
+                let current = this.state.rootHandle;
+                if (!path) return current;
+                const parts = path.split('/').filter(Boolean);
+                for (const p of parts) {
+                    current = await current.getDirectoryHandle(p, { create: true });
+                }
+                return current;
+            },
+
+            async readFileContent(path) {
+                const node = this.findNodeByPath(path);
+                if (!node) return '';
+                if (this.state.storageMode === 'local') {
+                    const file = await node.handle.getFile();
+                    return await file.text();
+                }
+                return node.content || '';
+            },
+
+            async writeFileContent(path, content) {
+                if (this.state.storageMode === 'local') {
+                    const parts = path.split('/');
+                    const fileName = parts.pop();
+                    const dirHandle = await this.getLocalDirHandleByPath(parts.join('/'));
+                    const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(content);
+                    await writable.close();
+                } else {
+                    const name = path.split('/').pop();
+                    await VirtualDB.put({ path, type: 'file', name, content });
+                }
+            },
+
+            async createFolderAt(parentPath, folderName) {
+                const fullPath = parentPath ? `${parentPath}/${folderName}` : folderName;
+                if (this.state.storageMode === 'local') {
+                    const dirHandle = await this.getLocalDirHandleByPath(parentPath);
+                    await dirHandle.getDirectoryHandle(folderName, { create: true });
+                } else {
+                    await VirtualDB.put({ path: fullPath, type: 'folder', name: folderName });
+                }
+                this.state.expandedFolders.add(parentPath);
+                this.state.expandedFolders.add(fullPath);
+                await this.refreshWorkspace();
+            },
+
+            async deleteNodeAt(path) {
+                if (this.state.storageMode === 'local') {
+                    const parts = path.split('/');
+                    const name = parts.pop();
+                    const parentHandle = await this.getLocalDirHandleByPath(parts.join('/'));
+                    await parentHandle.removeEntry(name, { recursive: true });
+                } else {
+                    await VirtualDB.deletePrefix(path);
+                }
+                if (this.state.currentFolderPath === path || this.state.currentFolderPath.startsWith(path + '/')) {
+                    this.state.currentFolderPath = '';
+                }
+                await this.refreshWorkspace();
+            },
+
+            /* ---------------- VS CODE TREE RENDER ---------------- */
+            renderVscTree() {
+                const container = document.getElementById('vsc-tree');
+                const renderList = (items, depth) => {
+                    return items.map(item => {
+                        const pad = 10 + depth * 14;
+                        const escPath = item.path.replace(/'/g, "\\'");
+                        if (item.type === 'folder') {
+                            const isOpen = this.state.expandedFolders.has(item.path);
+                            const isActive = this.state.currentView === 'explorer' && this.state.currentFolderPath === item.path;
+                            return `
+                                <div>
+                                    <div class="tree-row ${isActive ? 'active' : ''}" style="padding-left:${pad}px" onclick="app.toggleTreeFolder('${escPath}')">
+                                        <div class="tree-row-left">
+                                            <span class="tree-caret">${isOpen ? '▼' : '▶'}</span>
+                                            <span>📁</span>
+                                            <span class="tree-label">${this.escapeHtml(item.name)}</span>
+                                        </div>
+                                    </div>
+                                    ${isOpen && item.children ? renderList(item.children, depth + 1) : ''}
+                                </div>
+                            `;
+                        } else {
+                            const isActive = this.state.currentView !== 'explorer' && this.state.activeFilePath === item.path;
+                            return `
+                                <div class="tree-row ${isActive ? 'active' : ''}" style="padding-left:${pad + 14}px" onclick="app.openFile('${escPath}', 'editor')">
+                                    <div class="tree-row-left">
+                                        <span>📄</span>
+                                        <span class="tree-label">${this.escapeHtml(item.name)}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }).join('');
+                };
+
+                container.innerHTML = this.state.tree.length
+                    ? renderList(this.state.tree, 0)
+                    : `<div style="padding:16px; font-size:12px; color:#858585;">Thư mục trống</div>`;
+            },
+
+            toggleTreeFolder(path) {
+                if (this.state.expandedFolders.has(path)) {
+                    this.state.expandedFolders.delete(path);
+                } else {
+                    this.state.expandedFolders.add(path);
+                }
+                this.navigateToFolder(path);
+            },
+
+            /* ---------------- ICON GRID EXPLORER ---------------- */
+            navigateToFolder(path) {
+                this.state.currentFolderPath = path;
+                if (path) {
+                    const parts = path.split('/');
+                    let acc = '';
+                    parts.forEach(p => {
+                        acc = acc ? `${acc}/${p}` : p;
+                        this.state.expandedFolders.add(acc);
+                    });
+                }
+                this.closeDrawer();
+                this.switchView('explorer');
+                this.renderVscTree();
+                this.renderExplorerGrid();
+            },
+
+            renderExplorerGrid() {
+                const curPath = this.state.currentFolderPath;
+                const node = this.findNodeByPath(curPath);
+                const children = (node && node.children) ? node.children : [];
+
+                const bc = document.getElementById('breadcrumb');
+                const parts = curPath ? curPath.split('/').filter(Boolean) : [];
+                let bcHtml = `<button class="crumb-link" onclick="app.navigateToFolder('')">🏠 ${this.escapeHtml(this.state.rootName)}</button>`;
+                let acc = '';
+                parts.forEach(p => {
+                    acc = acc ? `${acc}/${p}` : p;
+                    const escAcc = acc.replace(/'/g, "\\'");
+                    bcHtml += `<span class="crumb-sep">/</span><button class="crumb-link" onclick="app.navigateToFolder('${escAcc}')">📁 ${this.escapeHtml(p)}</button>`;
+                });
+                bc.innerHTML = bcHtml;
+
+                const container = document.getElementById('explorer-grid-container');
+                const folders = children.filter(c => c.type === 'folder');
+                const files = children.filter(c => c.type === 'file');
+
+                if (folders.length === 0 && files.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-folder-box">
+                            <div style="font-size:48px; margin-bottom:10px;">📂</div>
+                            <h3 style="font-size:18px; font-weight:800; color:#0f172a;">Thư mục này chưa có bài tập nào</h3>
+                            <p style="font-size:13.5px; color:#64748b; margin-top:6px;">
+                                Bạn có thể tự soạn đề trắc nghiệm mới, nhập file <strong>.txt</strong> từ máy, hoặc tạo thư mục con.
+                            </p>
+                            <div class="empty-folder-actions">
+                                <button class="btn btn-primary" onclick="app.openCreateModal('file')">✎ Tự soạn đề mới</button>
+                                <button class="btn btn-outline" onclick="app.triggerTxtImport()">📥 Thêm file .txt từ máy</button>
+                                <button class="btn btn-outline" onclick="app.openCreateModal('folder')">📁 Tạo thư mục con</button>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+
+                if (folders.length > 0) {
+                    html += `
+                        <div style="margin-bottom:24px;">
+                            <div class="grid-section-title">Thư mục (${folders.length})</div>
+                            <div class="icon-grid">
+                                ${folders.map((f, idx) => {
+                                    const escPath = f.path.replace(/'/g, "\\'");
+                                    const escName = f.name.replace(/'/g, "\\'");
+                                    const count = (f.children || []).length;
+                                    return `
+                                        <div class="folder-card" style="--i:${idx}" onclick="app.navigateToFolder('${escPath}')">
+                                            <button class="card-del-btn" title="Xóa thư mục" onclick="event.stopPropagation(); app.openDeleteModal('${escPath}', 'folder', '${escName}')">✕</button>
+                                            <div class="folder-svg-wrap">
+                                                <svg width="36" height="36" viewBox="0 0 24 24" fill="#3b82f6">
+                                                    <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/>
+                                                </svg>
+                                            </div>
+                                            <div class="card-title">${this.escapeHtml(f.name)}</div>
+                                            <div class="card-meta">${count} mục</div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (files.length > 0) {
+                    html += `
+                        <div>
+                            <div class="grid-section-title">Bài tập / Đề thi (.txt) (${files.length})</div>
+                            <div class="icon-grid">
+                                ${files.map((f, idx) => {
+                                    const escPath = f.path.replace(/'/g, "\\'");
+                                    const escName = f.name.replace(/'/g, "\\'");
+                                    return `
+                                        <div class="file-card" style="--i:${folders.length + idx}" onclick="app.openFile('${escPath}', 'editor')">
+                                            <button class="card-del-btn" title="Xóa file" onclick="event.stopPropagation(); app.openDeleteModal('${escPath}', 'file', '${escName}')">✕</button>
+                                            <div class="file-svg-wrap">
+                                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                            </div>
+                                            <div class="card-title">${this.escapeHtml(f.name)}</div>
+                                            <div class="card-meta">${f.qCount || 0} câu hỏi</div>
+                                            <div class="file-card-actions">
+                                                <button class="btn btn-primary btn-sm" onclick="event.stopPropagation(); app.openFile('${escPath}', 'quiz')">▶ Làm</button>
+                                                <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); app.openFile('${escPath}', 'editor')">✎ Soạn</button>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = html;
+            },
+
+            /* ---------------- CREATE / IMPORT / DELETE ---------------- */
+            openCreateModal(type) {
+                this.closeDrawer();
+                this.state.createModal = { open: true, type };
+                const title = document.getElementById('modal-create-title');
+                const desc = document.getElementById('modal-create-desc');
+                const input = document.getElementById('modal-create-input');
+
+                if (type === 'folder') {
+                    title.textContent = 'Tạo thư mục mới (không dấu)';
+                    desc.textContent = 'Nhập tên thư mục (VD: "Lịch Sử 12"). Hệ thống sẽ tự động chuyển sang không dấu hợp lệ.';
+                    input.placeholder = 'VD: Lich_Su_12';
+                } else {
+                    title.textContent = 'Tạo đề thi (.txt) mới';
+                    desc.textContent = 'Nhập tên file đề thi mới trong thư mục hiện tại.';
+                    input.placeholder = 'VD: De_On_Tap_Chuong_1';
+                }
+
+                input.value = '';
+                document.getElementById('modal-create-preview').textContent = '';
+                document.getElementById('modal-create').classList.remove('hidden');
+                setTimeout(() => input.focus(), 40);
+            },
+
+            updateCreatePreview(val) {
+                const preview = document.getElementById('modal-create-preview');
+                if (!val.trim()) {
+                    preview.textContent = '';
+                    return;
+                }
+                const clean = this.state.createModal.type === 'folder'
+                    ? this.sanitizeFolderName(val)
+                    : this.sanitizeFileName(val);
+                preview.textContent = clean ? `Tên hợp lệ sẽ tạo: ${clean}` : 'Tên chưa hợp lệ (chỉ dùng chữ cái và số)';
+            },
+
+            closeCreateModal() {
+                this.state.createModal.open = false;
+                document.getElementById('modal-create').classList.add('hidden');
+            },
+
+            async confirmCreate() {
+                const raw = document.getElementById('modal-create-input').value;
+                const type = this.state.createModal.type;
+                const parentPath = this.state.currentFolderPath;
+
+                if (type === 'folder') {
+                    const name = this.sanitizeFolderName(raw);
+                    if (!name) {
+                        this.showToast('Vui lòng nhập tên thư mục hợp lệ!');
+                        return;
+                    }
+                    await this.createFolderAt(parentPath, name);
+                    this.closeCreateModal();
+                    this.showToast(`Đã tạo thư mục "${name}"`);
+                } else {
+                    const fileName = this.sanitizeFileName(raw);
+                    if (!fileName) {
+                        this.showToast('Vui lòng nhập tên file hợp lệ!');
+                        return;
+                    }
+                    const fullPath = parentPath ? `${parentPath}/${fileName}` : fileName;
+                    const template = `Phần 1. TRẮC NGHIỆM\nCâu 1. Nhập nội dung câu hỏi tại đây?\n*A. Đáp án đúng.    B. Đáp án B.\nC. Đáp án C.        D. Đáp án D.\n`;
+                    await this.writeFileContent(fullPath, template);
+                    await this.refreshWorkspace();
+                    this.closeCreateModal();
+                    this.openFile(fullPath, 'editor');
+                    this.showToast(`Đã tạo đề "${fileName}"`);
+                }
+            },
+
+            triggerTxtImport() {
+                document.getElementById('txt-import-input').click();
+            },
+
+            async handleTxtImport(fileList) {
+                if (!fileList || fileList.length === 0) return;
+                let count = 0;
+                for (const file of Array.from(fileList)) {
+                    const cleanName = this.sanitizeFileName(file.name) || `De_${Date.now()}.txt`;
+                    const text = await file.text();
+                    const fullPath = this.state.currentFolderPath
+                        ? `${this.state.currentFolderPath}/${cleanName}`
+                        : cleanName;
+                    await this.writeFileContent(fullPath, text);
+                    count++;
+                }
+                await this.refreshWorkspace();
+                this.showToast(`Đã thêm ${count} file .txt vào thư mục!`);
+            },
+
+            openDeleteModal(path, type, name) {
+                this.state.deleteModal = { open: true, path, type, name };
+                document.getElementById('modal-delete-desc').textContent =
+                    `Bạn có chắc muốn xóa ${type === 'folder' ? 'thư mục' : 'file'} "${name}"? Hành động này không thể hoàn tác.`;
+                document.getElementById('modal-delete').classList.remove('hidden');
+            },
+
+            closeDeleteModal() {
+                this.state.deleteModal.open = false;
+                document.getElementById('modal-delete').classList.add('hidden');
+            },
+
+            async confirmDelete() {
+                const { path, name } = this.state.deleteModal;
+                await this.deleteNodeAt(path);
+                this.closeDeleteModal();
+                this.showToast(`Đã xóa "${name}"`);
+            },
+
+            /* ---------------- VIEW SWITCHING ---------------- */
+            switchView(view) {
+                this.state.currentView = view;
+                document.getElementById('view-explorer').classList.toggle('hidden', view !== 'explorer');
+                document.getElementById('view-editor').classList.toggle('hidden', view !== 'editor');
+                document.getElementById('view-quiz').classList.toggle('hidden', view !== 'quiz');
+                if (view !== 'quiz') this.stopTimer();
+                this.renderVscTree();
+                this.updateMobileQuizBar();
+            },
+
+            async openFile(path, targetView = 'editor') {
+                this.closeDrawer();
+                const content = await this.readFileContent(path);
+                this.state.activeFilePath = path;
+                this.state.activeFileName = path.split('/').pop();
+
+                document.getElementById('editor-file-title').textContent = this.state.activeFileName;
+                document.getElementById('editor-textarea').value = content;
+                this.renderEditorPreview();
+
+                if (targetView === 'quiz') {
+                    this.startQuizFromText(content);
+                } else {
+                    this.switchView('editor');
+                }
+            },
+
+            /* ---------------- AZOTA SMART PARSER ---------------- */
+            parseQuizText(rawText) {
+                const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
+                if (!text) return [];
+
+                const questions = [];
+                const blocks = text.split(/(?=(?:^|\n)\s*Câu\s+\d+\s*[.:])/i);
+
+                for (const block of blocks) {
+                    const clean = block.trim();
+                    if (!/^Câu\s+\d+\s*[.:]/i.test(clean)) continue;
+
+                    const headerMatch = clean.match(/^Câu\s+(\d+)\s*[.:]\s*/i);
+                    const qNum = headerMatch ? headerMatch[1] : String(questions.length + 1);
+                    const body = clean.replace(/^Câu\s+\d+\s*[.:]\s*/i, '');
+
+                    const optRegex = /(?:^|[\n\t]|\s{2,})(\*?)\s*([A-D])\s*[.)]\s*/g;
+                    const matches = [];
+                    let m;
+                    while ((m = optRegex.exec(body)) !== null) {
+                        matches.push({
+                            index: m.index,
+                            end: m.index + m[0].length,
+                            isCorrect: m[1] === '*',
+                            letter: m[2].toUpperCase()
+                        });
+                    }
+
+                    if (matches.length === 0) continue;
+
+                    const stem = body.slice(0, matches[0].index).trim();
+                    const options = { A: '', B: '', C: '', D: '' };
+                    let correctAnswer = 'A';
+
+                    for (let i = 0; i < matches.length; i++) {
+                        const cur = matches[i];
+                        const nextIdx = i + 1 < matches.length ? matches[i + 1].index : body.length;
+                        const optText = body.slice(cur.end, nextIdx).trim();
+                        options[cur.letter] = optText;
+                        if (cur.isCorrect) {
+                            correctAnswer = cur.letter;
+                        }
+                    }
+
+                    questions.push({
+                        id: questions.length + 1,
+                        originalNum: qNum,
+                        text: stem,
+                        options,
+                        correctAnswer
+                    });
+                }
+
+                return questions;
+            },
+
+            /* ---------------- EDITOR & PREVIEW ---------------- */
+            renderEditorPreview() {
+                const text = document.getElementById('editor-textarea').value;
+                const qs = this.parseQuizText(text);
+                document.getElementById('editor-q-count').textContent = `${qs.length} câu`;
+
+                const preview = document.getElementById('editor-preview');
+                if (qs.length === 0) {
+                    preview.innerHTML = `<div style="text-align:center; padding:40px 16px; color:#64748b; font-size:13.5px;">Chưa nhận diện được câu hỏi nào.<br>Hãy nhập theo định dạng <strong>Câu 1. ...</strong> và <strong>*A. ... B. ...</strong></div>`;
+                    return;
+                }
+
+                preview.innerHTML = qs.map((q, idx) => `
+                    <div class="az-preview-item">
+                        <div class="az-preview-q">
+                            <span style="color:#2563eb;">Câu ${idx + 1}.</span> ${this.escapeHtml(q.text)}
+                        </div>
+                        ${['A', 'B', 'C', 'D'].map(l => `
+                            <div class="az-preview-opt ${q.correctAnswer === l ? 'is-correct' : ''}">
+                                <span class="az-preview-letter">${l}</span>
+                                <span>${this.escapeHtml(q.options[l]) || '—'}</span>
+                                ${q.correctAnswer === l ? '<span style="margin-left:auto; font-size:12px;">✔ Đúng</span>' : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                `).join('');
+            },
+
+            async saveCurrentFile() {
+                if (!this.state.activeFilePath) return;
+                const content = document.getElementById('editor-textarea').value;
+                await this.writeFileContent(this.state.activeFilePath, content);
+                await this.refreshWorkspace();
+                this.showToast(`Đã lưu "${this.state.activeFileName}"!`);
+            },
+
+            async startQuizFromEditor() {
+                await this.saveCurrentFile();
+                const content = document.getElementById('editor-textarea').value;
+                this.startQuizFromText(content);
+            },
+
+            /* ---------------- QUIZ ENGINE ---------------- */
+            startQuizFromText(text) {
+                const qs = this.parseQuizText(text);
+                if (qs.length === 0) {
+                    this.showToast('File này chưa có câu hỏi hợp lệ để làm bài!');
+                    this.switchView('editor');
+                    return;
+                }
+                this.state.rawQuestions = qs;
+                document.getElementById('quiz-file-title').textContent = this.state.activeFileName;
+                this.switchView('quiz');
+                this.restartQuizWithOptions();
+            },
+
+            fisherYatesShuffle(arr) {
+                const copy = arr.map(q => ({ ...q, options: { ...q.options } }));
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            },
+
+            restartQuizWithOptions(customList = null) {
+                this.state.shuffleQuestions = document.getElementById('chk-shuffle').checked;
+                this.state.quizMode = document.getElementById('sel-quiz-mode').value;
+
+                const baseList = customList || this.state.rawQuestions;
+                this.state.quizQuestions = this.state.shuffleQuestions
+                    ? this.fisherYatesShuffle(baseList)
+                    : baseList.map(q => ({ ...q, options: { ...q.options } }));
+
+                this.state.currentIndex = 0;
+                this.state.answers = {};
+                this.state.confirmed = {};
+                this.state.slideDir = 'none';
+
+                document.getElementById('quiz-result-area').classList.add('hidden');
+                document.getElementById('quiz-active-area').classList.remove('hidden');
+                document.getElementById('btn-submit-quiz').classList.remove('hidden');
+
+                this.updateMobileQuizBar();
+                this.startTimer();
+                this.renderQuizQuestion();
+                this.renderPalette();
+            },
+
+            startTimer() {
+                this.stopTimer();
+                this.state.timerSeconds = 0;
+                document.getElementById('quiz-timer').textContent = '⏱ 00:00';
+                this.state.timerInterval = setInterval(() => {
+                    this.state.timerSeconds++;
+                    document.getElementById('quiz-timer').textContent = `⏱ ${this.formatTime(this.state.timerSeconds)}`;
+                }, 1000);
+            },
+
+            stopTimer() {
+                if (this.state.timerInterval) {
+                    clearInterval(this.state.timerInterval);
+                    this.state.timerInterval = null;
+                }
+            },
+
+            exitQuiz() {
+                this.stopTimer();
+                this.switchView('explorer');
+                this.renderExplorerGrid();
+            },
+
+            renderQuizQuestion() {
+                const idx = this.state.currentIndex;
+                const q = this.state.quizQuestions[idx];
+                const total = this.state.quizQuestions.length;
+                const selected = this.state.answers[idx];
+                const isConfirmed = !!this.state.confirmed[idx];
+                const isPractice = this.state.quizMode === 'practice';
+
+                const qCard = document.getElementById('question-card');
+                qCard.classList.remove('slide-in-right', 'slide-in-left', 'shake-anim');
+                if (this.state.slideDir === 'next') {
+                    void qCard.offsetWidth;
+                    qCard.classList.add('slide-in-right');
+                } else if (this.state.slideDir === 'prev') {
+                    void qCard.offsetWidth;
+                    qCard.classList.add('slide-in-left');
+                }
+                this.state.slideDir = 'none';
+
+                const answeredCount = Object.keys(this.state.answers).length;
+                const pct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
+                document.getElementById('quiz-progress-fill').style.width = `${pct}%`;
+
+                document.getElementById('q-badge').textContent = `Câu ${idx + 1} / ${total}`;
+                document.getElementById('q-stem').textContent = q.text;
+                document.getElementById('nav-progress').textContent = `${answeredCount}/${total}`;
+
+                const statusBadge = document.getElementById('q-status-badge');
+                const feedbackBox = document.getElementById('q-feedback');
+
+                if (isPractice && isConfirmed) {
+                    const isRight = selected === q.correctAnswer;
+                    statusBadge.className = `badge ${isRight ? 'badge-green' : 'badge-red'}`;
+                    statusBadge.textContent = isRight ? '✔ Chính xác' : '✕ Chưa đúng';
+                    feedbackBox.className = `feedback-box ${isRight ? 'ok' : 'err'}`;
+                    feedbackBox.textContent = isRight
+                        ? `Tuyệt vời! Đáp án ${q.correctAnswer} là chính xác.`
+                        : `Đáp án đúng là ${q.correctAnswer}. ${q.options[q.correctAnswer]}`;
+                } else {
+                    statusBadge.className = 'badge hidden';
+                    feedbackBox.className = 'feedback-box hidden';
+                }
+
+                const letters = ['A', 'B', 'C', 'D'];
+                document.getElementById('q-options').innerHTML = letters.map((l, i) => {
+                    let cls = '';
+                    let rightBadge = `<span class="kbd-hint">${i + 1}</span>`;
+                    if (isPractice && isConfirmed) {
+                        if (q.correctAnswer === l) {
+                            cls = 'correct';
+                            rightBadge = `<svg class="opt-check-svg" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+                        } else if (selected === l) {
+                            cls = 'wrong';
+                        }
+                    } else if (selected === l) {
+                        cls = 'selected';
+                    }
+                    return `
+                        <button type="button" class="opt-btn ${cls}" data-letter="${l}" ${isPractice && isConfirmed ? 'disabled' : ''} onclick="app.selectOption('${l}')">
+                            <div class="opt-btn-left">
+                                <span class="opt-circle">${l}</span>
+                                <span class="opt-label">${this.escapeHtml(q.options[l]) || '—'}</span>
+                            </div>
+                            ${rightBadge}
+                        </button>
+                    `;
+                }).join('');
+
+                // Sync PC & Mobile footer buttons
+                document.getElementById('btn-prev').disabled = idx === 0;
+                document.getElementById('mob-btn-prev').disabled = idx === 0;
+                document.getElementById('mob-btn-next').disabled = idx === total - 1;
+
+                let enterLabel = 'Trả lời';
+                if (isPractice && !isConfirmed) enterLabel = 'Trả lời';
+                else if (idx < total - 1) enterLabel = 'Câu tiếp theo';
+                else enterLabel = 'Nộp bài';
+
+                document.getElementById('btn-enter-text').textContent = enterLabel;
+                document.getElementById('mob-btn-enter').textContent = enterLabel;
+            },
+
+            renderPalette() {
+                const isPractice = this.state.quizMode === 'practice';
+                const grid = document.getElementById('palette-grid');
+                grid.innerHTML = this.state.quizQuestions.map((q, i) => {
+                    let cls = '';
+                    const ans = this.state.answers[i];
+                    if (isPractice && this.state.confirmed[i]) {
+                        cls = ans === q.correctAnswer ? 'correct' : 'wrong';
+                    } else if (ans) {
+                        cls = 'answered';
+                    }
+                    if (i === this.state.currentIndex) cls += ' current';
+                    return `<button class="pal-btn ${cls}" onclick="app.jumpToQuestion(${i})">${i + 1}</button>`;
+                }).join('');
+            },
+
+            selectOption(letter) {
+                const idx = this.state.currentIndex;
+                if (this.state.quizMode === 'practice' && this.state.confirmed[idx]) return;
+                this.state.answers[idx] = letter;
+                this.renderQuizQuestion();
+                this.renderPalette();
+            },
+
+            shakeCard() {
+                const qCard = document.getElementById('question-card');
+                qCard.classList.remove('shake-anim');
+                void qCard.offsetWidth;
+                qCard.classList.add('shake-anim');
+            },
+
+            handleEnterAction() {
+                const idx = this.state.currentIndex;
+                const total = this.state.quizQuestions.length;
+                const selected = this.state.answers[idx];
+
+                if (this.state.quizMode === 'practice') {
+                    if (!this.state.confirmed[idx]) {
+                        if (!selected) {
+                            this.shakeCard();
+                            this.showToast('Hãy chọn 1 đáp án trước khi xác nhận!');
+                            return;
+                        }
+                        this.state.confirmed[idx] = true;
+                        this.renderQuizQuestion();
+                        this.renderPalette();
+                        if (selected === this.state.quizQuestions[idx].correctAnswer) {
+                            const correctBtn = document.querySelector(`#q-options .opt-btn[data-letter="${selected}"]`);
+                            this.spawnMiniSparks(correctBtn);
+                        }
+                    } else {
+                        if (idx < total - 1) this.nextQuestion();
+                        else this.openSubmitModal();
+                    }
+                } else {
+                    if (idx < total - 1) this.nextQuestion();
+                    else this.openSubmitModal();
+                }
+            },
+
+            prevQuestion() {
+                if (this.state.currentIndex > 0) {
+                    this.state.slideDir = 'prev';
+                    this.state.currentIndex--;
+                    this.renderQuizQuestion();
+                    this.renderPalette();
+                }
+            },
+
+            nextQuestion() {
+                if (this.state.currentIndex < this.state.quizQuestions.length - 1) {
+                    this.state.slideDir = 'next';
+                    this.state.currentIndex++;
+                    this.renderQuizQuestion();
+                    this.renderPalette();
+                }
+            },
+
+            jumpToQuestion(idx) {
+                this.state.slideDir = idx > this.state.currentIndex ? 'next' : (idx < this.state.currentIndex ? 'prev' : 'none');
+                this.state.currentIndex = idx;
+                this.renderQuizQuestion();
+                this.renderPalette();
+            },
+
+            /* ---------------- SUBMIT & RESULTS ---------------- */
+            openSubmitModal() {
+                const total = this.state.quizQuestions.length;
+                const answered = Object.keys(this.state.answers).length;
+                document.getElementById('modal-submit-desc').textContent =
+                    `Bạn đã trả lời ${answered}/${total} câu hỏi. Xác nhận nộp bài để xem điểm chi tiết?`;
+                this.state.submitModalOpen = true;
+                document.getElementById('modal-submit').classList.remove('hidden');
+            },
+
+            closeSubmitModal() {
+                this.state.submitModalOpen = false;
+                document.getElementById('modal-submit').classList.add('hidden');
+            },
+
+            finishQuiz() {
+                this.closeSubmitModal();
+                this.stopTimer();
+
+                const qs = this.state.quizQuestions;
+                const total = qs.length;
+                let correct = 0, wrong = 0, skip = 0;
+
+                qs.forEach((q, i) => {
+                    const ans = this.state.answers[i];
+                    if (!ans) skip++;
+                    else if (ans === q.correctAnswer) correct++;
+                    else wrong++;
+                });
+
+                const rawScore = total > 0 ? (correct / total) * 10 : 0;
+                const scoreText = rawScore.toFixed(2).replace(/\.00$/, '.0');
+
+                document.getElementById('res-meta').textContent = `Thời gian: ${this.formatTime(this.state.timerSeconds)} • Tổng ${total} câu`;
+                document.getElementById('res-correct').textContent = `Đúng: ${correct}`;
+                document.getElementById('res-wrong').textContent = `Sai: ${wrong}`;
+                document.getElementById('res-skip').textContent = `Chưa làm: ${skip}`;
+                document.getElementById('btn-retry-wrong').classList.toggle('hidden', (wrong + skip) === 0);
+
+                document.getElementById('quiz-active-area').classList.add('hidden');
+                document.getElementById('btn-submit-quiz').classList.add('hidden');
+                document.getElementById('quiz-result-area').classList.remove('hidden');
+                this.updateMobileQuizBar();
+
+                const ring = document.getElementById('score-ring-fg');
+                const scoreEl = document.getElementById('res-score');
+                const circumference = 295.31;
+                ring.style.strokeDashoffset = circumference;
+                requestAnimationFrame(() => {
+                    ring.style.strokeDashoffset = circumference * (1 - rawScore / 10);
+                });
+
+                if (this.state.animationsEnabled) {
+                    const duration = 700;
+                    const start = performance.now();
+                    const step = (now) => {
+                        const p = Math.min(1, (now - start) / duration);
+                        const eased = 1 - Math.pow(1 - p, 3);
+                        scoreEl.textContent = (rawScore * eased).toFixed(1);
+                        if (p < 1) requestAnimationFrame(step);
+                        else scoreEl.textContent = scoreText;
+                    };
+                    requestAnimationFrame(step);
+                } else {
+                    scoreEl.textContent = scoreText;
+                }
+
+                if (rawScore >= 8.0) {
+                    this.launchConfetti();
+                }
+
+                document.getElementById('review-list').innerHTML = qs.map((q, i) => {
+                    const ans = this.state.answers[i];
+                    const isRight = ans === q.correctAnswer;
+                    const badgeHtml = !ans
+                        ? '<span class="badge badge-gray">Chưa làm</span>'
+                        : (isRight ? '<span class="badge badge-green">✔ Đúng</span>' : `<span class="badge badge-red">✕ Sai (Chọn ${ans})</span>`);
+
+                    return `
+                        <div class="review-card">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                                <strong style="color:#2563eb;">Câu ${i + 1}</strong>
+                                ${badgeHtml}
+                            </div>
+                            <div style="font-weight:700; margin-bottom:10px; line-height:1.5;">${this.escapeHtml(q.text)}</div>
+                            ${['A', 'B', 'C', 'D'].map(l => {
+                                let style = 'border:1px solid #e2e8f0; background:#ffffff;';
+                                if (l === q.correctAnswer) style = 'border:1.5px solid #10b981; background:#ecfdf5; color:#065f46; font-weight:600;';
+                                else if (l === ans && ans !== q.correctAnswer) style = 'border:1.5px solid #ef4444; background:#fef2f2; color:#991b1b;';
+                                return `
+                                    <div style="padding:8px 12px; border-radius:8px; margin-bottom:6px; font-size:13.5px; ${style}">
+                                        <strong>${l}.</strong> ${this.escapeHtml(q.options[l]) || '—'}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            retryWrongQuestions() {
+                const wrongList = this.state.quizQuestions.filter((q, i) => this.state.answers[i] !== q.correctAnswer);
+                if (wrongList.length === 0) return;
+                this.restartQuizWithOptions(wrongList);
+                this.showToast(`Đang ôn lại ${wrongList.length} câu chưa đúng!`);
+            },
+
+            /* ---------------- GLOBAL KEYBOARD SHORTCUTS (PC) ---------------- */
+            handleGlobalKeydown(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                    if (this.state.currentView === 'editor') {
+                        e.preventDefault();
+                        this.saveCurrentFile();
+                    }
+                    return;
+                }
+
+                const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+                if (this.state.createModal.open || this.state.deleteModal.open || this.state.submitModalOpen) return;
+
+                if (this.state.currentView !== 'quiz') return;
+                if (!document.getElementById('quiz-result-area').classList.contains('hidden')) return;
+
+                const keyMap = { '1': 'A', '2': 'B', '3': 'C', '4': 'D' };
+                if (keyMap[e.key]) {
+                    e.preventDefault();
+                    this.flashShortcutKey(e.key);
+                    this.selectOption(keyMap[e.key]);
+                    return;
+                }
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.flashShortcutKey('Enter');
+                    this.handleEnterAction();
+                    return;
+                }
+                if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    this.flashShortcutKey('ArrowRight');
+                    this.nextQuestion();
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    this.flashShortcutKey('ArrowLeft');
+                    this.prevQuestion();
+                }
+            }
+        };
+
+        window.onload = function () {
+            app.init();
+        };
+    </script>
+</body>
+</html>
